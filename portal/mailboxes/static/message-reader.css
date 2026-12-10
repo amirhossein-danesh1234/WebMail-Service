@@ -1,0 +1,33 @@
+.open-message.html-reader { padding: 0; }
+.html-reader .message-heading,
+.html-reader .message-options {
+  padding: 12px clamp(14px, 3vw, 36px);
+}
+.html-reader .message-heading { border-bottom: 1px solid var(--line); }
+.html-reader h1 { margin: 0 0 6px; font-size: clamp(18px, 2.5vw, 27px); }
+.html-reader .message-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.html-reader .message-html {
+  display: block;
+  width: 100%;
+  height: 75vh;
+  min-height: 360px;
+  border: 0;
+  background: #f7f9fb;
+}
+.html-reader .message-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 8px 18px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+.html-reader .attachments { margin: 0; }
+.html-reader summary { padding: 5px 0; cursor: pointer; }
+.html-reader details[open] { flex-basis: 100%; }

@@ -1,6 +1,12 @@
 {% extends 'base.html' %}{% load static %}
 {% block title %}Kappa Mail{% endblock %}
-{% block head_extra %}<link rel="stylesheet" href="{% static 'workspace.css' %}?v=compose-dock">{% endblock %}
+{% block head_extra %}
+  <link rel="stylesheet" href="{% static 'workspace.css' %}?v=compose-dock">
+  {% if has_html %}
+    <link rel="stylesheet" href="{% static 'message-reader.css' %}?v=1">
+    <script defer src="{% static 'message-reader.js' %}?v=1"></script>
+  {% endif %}
+{% endblock %}
 {% block body_class %}mail-app{% endblock %}
 {% block footer %}{% endblock %}
 {% block header_tools %}
@@ -123,25 +129,28 @@
           {% endif %}
         </div>
         {% endif %}
-        <article class="open-message">
-          <h1 dir="auto">{{ opened.subject }}</h1>
-          <div class="message-meta">
-            <strong>From <bdi>{{ opened.sender_detail }}</bdi></strong>
-            {% if opened.to %}<div>To <bdi>{{ opened.to }}</bdi></div>{% endif %}
-            {% if opened.cc %}<div>CC <bdi>{{ opened.cc }}</bdi></div>{% endif %}
-            {% if folder == 'sent' and opened.bcc %}<div>BCC <bdi>{{ opened.bcc }}</bdi></div>{% endif %}
-            <time>{% if opened.received_at %}{{ opened.received_at|date:"M d, Y H:i" }}{% else %}<bdi>{{ opened.date }}</bdi>{% endif %}</time>
+        <article class="open-message{% if has_html %} html-reader{% endif %}">
+          <div class="message-heading">
+            <h1 dir="auto">{{ opened.subject }}</h1>
+            <div class="message-meta">
+              <strong>From <bdi>{{ opened.sender_detail }}</bdi></strong>
+              {% if opened.to %}<div>To <bdi>{{ opened.to }}</bdi></div>{% endif %}
+              {% if opened.cc %}<div>CC <bdi>{{ opened.cc }}</bdi></div>{% endif %}
+              {% if folder == 'sent' and opened.bcc %}<div>BCC <bdi>{{ opened.bcc }}</bdi></div>{% endif %}
+              <time>{% if opened.received_at %}{{ opened.received_at|date:"M d, Y H:i" }}{% else %}<bdi>{{ opened.date }}</bdi>{% endif %}</time>
+            </div>
           </div>
-          {% if attachments %}<div class="attachments" aria-label="Attachments">{% for item in attachments %}
-            <a href="{% url 'attachment' box.pk folder opened.uid item.index %}"><span aria-hidden="true">↓</span> <bdi>{{ item.name }}</bdi></a>
-          {% endfor %}</div>{% endif %}
           {% if has_html %}
             <iframe class="message-html" title="HTML message" sandbox="allow-same-origin"
                     src="{% url 'message_html' box.pk folder opened.uid %}"></iframe>
-            <details><summary>Plain text</summary><pre class="body" dir="auto">{{ body }}</pre></details>
-          {% else %}
-            <pre class="body" dir="auto">{{ body }}</pre>
           {% endif %}
+          {% if attachments or has_html %}<div class="message-options">
+            {% if attachments %}<div class="attachments" aria-label="Attachments">{% for item in attachments %}
+              <a href="{% url 'attachment' box.pk folder opened.uid item.index %}"><span aria-hidden="true">↓</span> <bdi>{{ item.name }}</bdi></a>
+            {% endfor %}</div>{% endif %}
+            {% if has_html %}<details><summary>Plain text</summary><pre class="body" dir="auto">{{ body }}</pre></details>{% endif %}
+          </div>{% endif %}
+          {% if not has_html %}<pre class="body" dir="auto">{{ body }}</pre>{% endif %}
         </article>
       {% else %}
         <div class="pane-empty"><span class="reader-symbol" aria-hidden="true">✉</span><h2>Select a message</h2></div>
