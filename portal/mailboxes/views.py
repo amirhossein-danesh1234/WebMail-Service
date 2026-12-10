@@ -24,6 +24,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from . import mail, workspace
 from .forms import ComposeForm, ConnectForm, WorkspaceComposeForm
@@ -191,6 +192,7 @@ def workspace_data(request, grant, folder, uid=None):
             msg, version, flags = mail.read(box, folder, uid, with_flags=True)
             data.update(
                 opened=workspace_message(msg, uid, flags), body=mail.text_body(msg, html_as_text=True), version=version,
+                has_html=msg.get_body(preferencelist=('html',)) is not None,
                 attachments=[{'index': i, 'name': p.get_filename() or 'Attachment'}
                              for i, p in enumerate(msg.walk()) if p.get_content_disposition() == 'attachment' or p.get_filename()],
                 reply_urls=[(label, reverse('compose', args=[box.pk]) + '?' + urlencode({
@@ -260,6 +262,31 @@ def message(request, box_id, folder, uid):
     return render(request, 'message.html', {'box': box, 'folder': folder, 'uid': uid,
         'subject': str(msg.get('Subject', '')), 'sender': str(msg.get('From', '')),
         'date': str(msg.get('Date', '')), 'body': body, 'attachments': attachments})
+
+
+@login_required
+@xframe_options_sameorigin
+def message_html(request, box_id, folder, uid):
+    if not settings.MANAGED_KAPPA or folder not in mail.FOLDERS:
+        return HttpResponseNotFound()
+    box, _ = authorized_box(request, box_id, 'can_read')
+    try:
+        content = mail.html_body(mail.read(box, folder, uid))
+    except MAIL_ERRORS:
+        return HttpResponseNotFound()
+    if not content:
+        return HttpResponseNotFound()
+
+    font = '/portal-static/peyda/Peyda-Regular.ttf'
+    content = content.replace('https://kappaut.ir/fonts/Peyda-Regular.ttf', font)
+    response = HttpResponse(content, content_type='text/html; charset=utf-8')
+    response['Content-Security-Policy'] = (
+        "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; "
+        f"font-src {request.build_absolute_uri(font)}; frame-ancestors 'self'; "
+        "base-uri 'none'; form-action 'none'; sandbox allow-same-origin"
+    )
+    response['Referrer-Policy'] = 'no-referrer'
+    return response
 
 
 @login_required

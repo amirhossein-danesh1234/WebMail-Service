@@ -29,5 +29,6 @@ urlpatterns = [
     path('boxes/<int:box_id>/<str:folder>/<int:uid>/update/', views.message_update, name='message_update'),
     path('boxes/<int:box_id>/<str:folder>/', views.inbox, name='inbox'),
     path('boxes/<int:box_id>/<str:folder>/<int:uid>/', views.message, name='message'),
+    path('boxes/<int:box_id>/<str:folder>/<int:uid>/html/', views.message_html, name='message_html'),
     path('boxes/<int:box_id>/<str:folder>/<int:uid>/attachment/<int:part>/', views.attachment, name='attachment'),
 ]

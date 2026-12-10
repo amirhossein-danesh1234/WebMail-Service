@@ -4,6 +4,7 @@ import imaplib
 import re
 import smtplib
 import ssl
+from base64 import b64encode
 from copy import deepcopy
 from contextlib import contextmanager
 from email import policy
@@ -223,6 +224,34 @@ def text_body(msg, *, html_as_text=False):
     parser.feed(content[:500000])
     parser.close()
     return '\n'.join(line.strip() for line in ''.join(parser.parts).splitlines() if line.strip())
+
+
+def html_body(msg):
+    part = msg.get_body(preferencelist=('html',))
+    if part is None:
+        return ''
+    content = part.get_content()
+    related = msg.get_body(preferencelist=('related', 'html'))
+    sources = {}
+    for image in related.iter_parts() if related.get_content_subtype() == 'related' else ():
+        cid = str(image.get('Content-ID', '')).strip('<>')
+        media = image.get_content_type()
+        if cid and media in ('image/png', 'image/jpeg', 'image/gif', 'image/webp'):
+            data = image.get_payload(decode=True)
+            if data:
+                sources[cid] = f'data:{media};base64,' + b64encode(data).decode('ascii')
+
+    budget = 2 * 1024 * 1024
+
+    def inline_image(match):
+        nonlocal budget
+        url = sources.get(match[1], '')
+        if len(url) <= budget:
+            budget -= len(url)
+            return url or match[0]
+        return match[0]
+
+    return re.sub(r'cid:([^\s"\'<>]+)', inline_image, content, flags=re.IGNORECASE)
 
 
 def send(box, to, subject, body, attachment=None, *, cc=(), bcc=(), related=None, forward=None, files=(), html_body=''):

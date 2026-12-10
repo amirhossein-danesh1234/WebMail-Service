@@ -135,7 +135,13 @@
           {% if attachments %}<div class="attachments" aria-label="Attachments">{% for item in attachments %}
             <a href="{% url 'attachment' box.pk folder opened.uid item.index %}"><span aria-hidden="true">↓</span> <bdi>{{ item.name }}</bdi></a>
           {% endfor %}</div>{% endif %}
-          <pre class="body" dir="auto">{{ body }}</pre>
+          {% if has_html %}
+            <iframe class="message-html" title="HTML message" sandbox="allow-same-origin"
+                    src="{% url 'message_html' box.pk folder opened.uid %}"></iframe>
+            <details><summary>Plain text</summary><pre class="body" dir="auto">{{ body }}</pre></details>
+          {% else %}
+            <pre class="body" dir="auto">{{ body }}</pre>
+          {% endif %}
         </article>
       {% else %}
         <div class="pane-empty"><span class="reader-symbol" aria-hidden="true">✉</span><h2>Select a message</h2></div>

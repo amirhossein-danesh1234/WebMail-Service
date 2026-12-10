@@ -182,7 +182,7 @@ class KappaPermissionsTests(TestCase):
     @patch('mailboxes.mail.listing', return_value=([], False))
     @patch('mailboxes.mail.send', return_value={'all_accepted': True, 'sent_copy': True})
     def test_permissions_are_independent_and_revocation_takes_effect(self, send, listing):
-        paths = ('', 'sent/', 'inbox/1/', 'inbox/1/attachment/1/', 'compose/')
+        paths = ('', 'sent/', 'inbox/1/', 'inbox/1/html/', 'inbox/1/attachment/1/', 'compose/')
         for path in paths:
             self.assertEqual(self.client.get(self.base + path, **self.user_host).status_code, 404)
         self.grant.can_read = True
@@ -324,6 +324,27 @@ class KappaPermissionsTests(TestCase):
                                      cc=['cc@example.com'], bcc=['private@example.com'], related=None, forward=None, files=[])
         self.assertFalse(PortalDraft.objects.exists())
         self.assertEqual(self.client.post(route, data, **self.user_host).status_code, 404)
+
+    @patch('mailboxes.mail.read')
+    def test_sent_html_preserves_layout_and_embeds_cid_in_a_sandbox(self, read):
+        from email.message import EmailMessage
+        msg = EmailMessage()
+        msg.set_content('Plain text')
+        msg.add_alternative(
+            '<p dir="rtl"><b>سلام</b></p><img src="cid:banner@example.com">',
+            subtype='html',
+        )
+        msg.get_payload()[-1].add_related(b'png', 'image', 'png', cid='<banner@example.com>')
+        read.return_value = msg
+        self.grant.can_read = True
+        self.grant.save()
+
+        response = self.client.get(self.base + 'sent/7/html/', **self.user_host)
+        self.assertContains(response, '<p dir="rtl"><b>سلام</b></p>')
+        self.assertContains(response, 'src="data:image/png;base64,cG5n"')
+        self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
+        self.assertIn("script-src 'none'", response['Content-Security-Policy'])
+        self.assertIn('sandbox allow-same-origin', response['Content-Security-Policy'])
 
     @patch('mailboxes.mail.read')
     @patch('mailboxes.mail.listing', return_value=([], False))

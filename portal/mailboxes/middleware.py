@@ -23,8 +23,8 @@ class BoundariesMiddleware:
                 return HttpResponseNotFound()
         response = self.get_response(request)
         response['Cache-Control'] = 'private, no-store'
-        response['Content-Security-Policy'] = (
+        response.headers.setdefault('Content-Security-Policy', (
             "default-src 'self'; style-src 'self'; script-src 'self'; "
             "img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; "
-            "base-uri 'self'; form-action 'self'")
+            "base-uri 'self'; form-action 'self'"))
         return response
