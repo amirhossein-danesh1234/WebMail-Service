@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="form-panel" dir="rtl">
+  <h1>صندوق ایمیل بازرگان</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">ساخت صندوق</button>
+  </form>
+  <p>دامنهٔ صندوق <bdi>baazargaan.com</bdi> است. نام کاربری در برنامهٔ ایمیل، آدرس کامل صندوق است.</p>
+  <ul>
+    <li>دریافت با IMAP روی <bdi>mx.baazargaan.com:993</bdi> با SSL/TLS</li>
+    <li>ارسال با SMTP روی <bdi>mx.baazargaan.com:465</bdi> با SSL/TLS و احراز هویت</li>
+  </ul>
+  <form method="post" action="{% url 'logout' %}">
+    {% csrf_token %}
+    <button type="submit">خروج</button>
+  </form>
+</section>
+{% endblock %}

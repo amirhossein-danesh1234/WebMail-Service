@@ -1,9 +1,10 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
-from mailboxes import campaign_views, managed, views
+from mailboxes import baazargaan, campaign_views, managed, views
 
 urlpatterns = [
+    path('baazargaan/', baazargaan.mailboxes, name='baazargaan_mailboxes'),
     path('healthz', views.health),
     path('seminar-mail/', campaign_views.seminar_mail, name='kappa_seminar_mail'),
     path('seminar-mail/<uuid:campaign_id>/', campaign_views.campaign_detail, name='kappa_seminar_detail'),

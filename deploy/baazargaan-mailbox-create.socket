@@ -1,0 +1,13 @@
+[Unit]
+Description=Baazargaan mailbox provisioner socket
+
+[Socket]
+ListenStream=/run/baazargaan-mailbox-create.sock
+SocketUser=webmail-portal
+SocketMode=0600
+Accept=yes
+MaxConnections=6
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
