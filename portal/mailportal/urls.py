@@ -4,6 +4,7 @@ from django.urls import path
 from mailboxes import baazargaan, campaign_views, managed, views
 
 urlpatterns = [
+    path('baazargaan/new/', baazargaan.mailbox_create, name='baazargaan_mailbox_create'),
     path('baazargaan/', baazargaan.mailboxes, name='baazargaan_mailboxes'),
     path('healthz', views.health),
     path('seminar-mail/', campaign_views.seminar_mail, name='kappa_seminar_mail'),

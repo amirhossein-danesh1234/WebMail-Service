@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}ساخت صندوق ایمیل بازرگان{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{% static 'kappa.css' %}">{% endblock %}
+{% block content %}
+<section class="form-panel">
+  <a href="{% url 'baazargaan_mailboxes' %}">بازگشت به صندوق‌ها</a>
+  <h1>ساخت صندوق</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.local_part.label_tag }}
+    <div class="email-address-input" dir="ltr">
+      {{ form.local_part }}<span>@{{ domain }}</span>
+    </div>
+    {{ form.local_part.errors }}
+    {{ form.password.label_tag }}
+    {{ form.password }}
+    {{ form.password.errors }}
+    <p class="muted">رمز صندوق باید ۱۲ تا ۶۴ نویسه باشد. همین رمز را در Outlook یا BlueMail وارد کنید.</p>
+    <div class="form-actions"><button type="submit">ساخت صندوق</button></div>
+  </form>
+  <p>نام کاربری در برنامهٔ ایمیل، آدرس کامل صندوق است.</p>
+  <ul>
+    <li>دریافت با IMAP روی <bdi>mx.baazargaan.com:993</bdi> با SSL/TLS</li>
+    <li>ارسال با SMTP روی <bdi>mx.baazargaan.com:465</bdi> با SSL/TLS و احراز هویت</li>
+  </ul>
+</section>
+{% endblock %}

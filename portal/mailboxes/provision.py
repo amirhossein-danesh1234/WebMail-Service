@@ -19,18 +19,33 @@ def valid_local_part(value):
 
 
 def request_creation(local_part, password, socket_path=SOCKET_PATH):
-    request = json.dumps({'local_part': local_part, 'password': password}).encode() + b'\n'
+    return exchange(socket_path, {'local_part': local_part, 'password': password}, 64)
+
+
+def list_mailboxes(socket_path):
+    result = json.loads(exchange(socket_path, {'action': 'list'}, 1024 * 1024))
+    if not isinstance(result, list):
+        raise ValueError('Invalid mailbox list')
+    return result
+
+
+def exchange(socket_path, payload, response_limit):
+    request = json.dumps(payload).encode() + b'\n'
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
         connection.settimeout(22)
         connection.connect(socket_path)
         connection.sendall(request)
         with connection.makefile('rb') as response:
-            return response.readline(64).strip().decode('ascii')
+            return response.readline(response_limit).strip().decode('ascii')
+
+
+def domain_id_for(call, domain):
+    domains = call('x:Domain/get', {'properties': ['id', 'name']})['list']
+    return next(item['id'] for item in domains if item['name'] == domain)
 
 
 def create_account(local_part, password, call, domain=DOMAIN):
-    domains = call('x:Domain/get', {'properties': ['id', 'name']})['list']
-    domain_id = next(item['id'] for item in domains if item['name'] == domain)
+    domain_id = domain_id_for(call, domain)
     # The management endpoint only ever receives fixed account type, role and domain.
     result = call('x:Account/set', {'create': {'box': {
         '@type': 'User', 'name': local_part, 'domainId': domain_id,
@@ -50,16 +65,6 @@ def broker(domain=DOMAIN):
     if len(received) >= MAX_REQUEST or not received.endswith(b'\n'):
         return 'invalid'
     data = json.loads(received)
-    if not isinstance(data, dict) or set(data) != {'local_part', 'password'}:
-        return 'invalid'
-    local_part, password = data['local_part'], data['password']
-    if not valid_local_part(local_part) or not isinstance(password, str):
-        return 'invalid'
-    if domain == DOMAIN and not re.fullmatch(r'[A-Za-z0-9_-]{54}', password):
-        return 'invalid'
-    if domain != DOMAIN and (not 12 <= len(password) <= 64 or not password.isprintable()):
-        return 'invalid'
-
     credentials = json.loads((Path(os.environ['CREDENTIALS_DIRECTORY']) / 'stalwart.json').read_text())
     token = base64.b64encode((credentials['username'] + ':' + credentials['secret']).encode()).decode()
 
@@ -73,6 +78,24 @@ def broker(domain=DOMAIN):
         if name != method:
             raise ValueError('Stalwart rejected the management request')
         return result
+
+    if domain == 'baazargaan.com' and data == {'action': 'list'}:
+        domain_id = domain_id_for(call, domain)
+        accounts = call('x:Account/get', {'properties': ['name', 'domainId', '@type']})['list']
+        return json.dumps(sorted(
+            account['name'] for account in accounts
+            if account['domainId'] == domain_id and account.get('@type') == 'User'
+        ))
+
+    if not isinstance(data, dict) or set(data) != {'local_part', 'password'}:
+        return 'invalid'
+    local_part, password = data['local_part'], data['password']
+    if not valid_local_part(local_part) or not isinstance(password, str):
+        return 'invalid'
+    if domain == DOMAIN and not re.fullmatch(r'[A-Za-z0-9_-]{54}', password):
+        return 'invalid'
+    if domain != DOMAIN and (not 12 <= len(password) <= 64 or not password.isprintable()):
+        return 'invalid'
 
     return create_account(local_part, password, call, domain)
 
