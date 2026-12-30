@@ -1,4 +1,4 @@
-"""Read only the email column from the three configured Kappa registration databases."""
+"""Read only the email column from the configured Kappa registration databases."""
 import json
 import socket
 import sqlite3
@@ -9,6 +9,7 @@ from pathlib import Path
 SOCKET_PATH = '/run/kappa-seminar-recipients.sock'
 SOURCES = {
     'nobel': ('سمینار نوبل', 'nobel-seminar.sqlite'),
+    'webinar': ('وبینار نوبل', 'nobel-webinar.sqlite'),
     'apply': ('سمینار اپلای', 'apply-seminar.sqlite'),
     'quantum': ('سمینار کوانتوم', 'kappa.sqlite'),
 }

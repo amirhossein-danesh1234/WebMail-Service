@@ -17,7 +17,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 from . import campaigns, seminar_source, workspace
 from .models import SeminarCampaign
 
-SOURCE_LABELS = {'nobel': 'Nobel Seminar', 'apply': 'Apply Seminar', 'quantum': 'Quantum Seminar'}
+SOURCE_LABELS = {'nobel': 'Nobel Seminar', 'webinar': 'Nobel Webinar', 'apply': 'Apply Seminar', 'quantum': 'Quantum Seminar'}
 SOURCES = [(key, SOURCE_LABELS[key]) for key in seminar_source.SOURCES]
 STATES = {'prepared': 'Ready for review', 'queued': 'Queued', 'paused': 'Paused', 'finished': 'Finished'}
 
