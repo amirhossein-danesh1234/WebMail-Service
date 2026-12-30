@@ -26,7 +26,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
-from . import mail, workspace
+from . import baazargaan, mail, workspace
 from .forms import ComposeForm, ConnectForm, WorkspaceComposeForm
 from .models import LoginWindow, Mailbox, MailboxGrant, PortalDraft, SendAttempt
 from .rich import safe_mail_markup
@@ -54,6 +54,13 @@ def limited(request, purpose):
 @method_decorator(sensitive_post_parameters('password'), name='dispatch')
 class PortalLoginView(LoginView):
     template_name = 'registration/login.html'
+
+    def get_default_redirect_url(self):
+        host = self.request.get_host().split(':')[0]
+        if (not settings.MANAGED_KAPPA and host == settings.ADMIN_HOST
+                and self.request.user.groups.filter(name=baazargaan.GROUP).exists()):
+            return reverse('baazargaan_mailboxes')
+        return super().get_default_redirect_url()
 
     def post(self, request, *args, **kwargs):
         if limited(request, 'login'):
