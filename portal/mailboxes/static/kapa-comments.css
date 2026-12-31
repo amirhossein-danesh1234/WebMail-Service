@@ -1,0 +1,49 @@
+.kapa-comment {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 14px;
+  z-index: 2147483646;
+  background: #102440;
+  color: white;
+  border: 1px solid #497ba4;
+  border-radius: 14px;
+  padding: 5px;
+  max-width: calc(100vw - 28px);
+  box-sizing: border-box;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.kapa-comment button {
+  background: #184f80;
+  color: white;
+  border: 0;
+  border-radius: 10px;
+  padding: 9px 14px;
+  margin: 2px;
+  font: inherit;
+  cursor: pointer;
+}
+.kapa-comment textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #7096b6;
+  border-radius: 8px;
+  padding: 10px;
+  font: inherit;
+  color: #132d48;
+  background: white;
+}
+.kapa-comment textarea {
+  width: min(300px, 78vw);
+  height: 105px;
+}
+.kapa-comment span,
+.kapa-comment label {
+  display: block;
+  padding: 4px;
+}
+.kapa-mark {
+  outline: 3px solid #00abff !important;
+  outline-offset: -3px !important;
+}

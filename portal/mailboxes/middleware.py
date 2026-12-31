@@ -26,5 +26,6 @@ class BoundariesMiddleware:
         response.headers.setdefault('Content-Security-Policy', (
             "default-src 'self'; style-src 'self'; script-src 'self'; "
             "img-src 'self' data:; frame-ancestors 'none'; object-src 'none'; "
-            "base-uri 'self'; form-action 'self'"))
+            "base-uri 'self'; form-action 'self'" +
+            ("; connect-src 'self' https://team.kappaut.ir" if settings.MANAGED_KAPPA else "")))
         return response
