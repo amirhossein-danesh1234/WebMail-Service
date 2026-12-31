@@ -1,6 +1,6 @@
 // Compile with Node 24 stripTypeScriptTypes for the HTML and Django shells.
 
-function floatingPanel(panel, handle) {
+function floatingPanel(panel) {
   let gesture;
   function move(left, top) {
     const rect = panel.getBoundingClientRect();
@@ -10,23 +10,39 @@ function floatingPanel(panel, handle) {
       Math.max(8, Math.min(top, innerHeight - rect.height - 8)) + "px";
     panel.style.bottom = "auto";
   }
+  let moved = false;
   const down = (e) => {
-    if (e.button !== 0) return;
+    if (
+      e.button !== 0 ||
+      !e.isPrimary ||
+      (e.target instanceof Element &&
+        e.target.closest(
+          "button,textarea,input,label,a,select,[contenteditable]",
+        ) &&
+        !e.target.matches("label"))
+    )
+      return;
+    moved = false;
     const { left, top } = panel.getBoundingClientRect();
     gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, left, top };
-    handle.setPointerCapture(e.pointerId);
   };
   const pointerMove = (e) => {
-    if (gesture?.id === e.pointerId)
-      move(
-        gesture.left + e.clientX - gesture.x,
-        gesture.top + e.clientY - gesture.y,
-      );
+    if (!gesture || gesture.id !== e.pointerId) return;
+    const dx = e.clientX - gesture.x,
+      dy = e.clientY - gesture.y;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    if (!moved) {
+      moved = true;
+      panel.setPointerCapture(e.pointerId);
+    }
+    e.preventDefault();
+    move(gesture.left + dx, gesture.top + dy);
   };
   const release = () => {
     gesture = undefined;
   };
   const key = (e) => {
+    if (e.target !== panel) return;
     const delta = {
       ArrowLeft: [-16, 0],
       ArrowRight: [16, 0],
@@ -45,16 +61,18 @@ function floatingPanel(panel, handle) {
       move(left, top);
     }
   };
-  handle.addEventListener("pointerdown", down);
-  handle.addEventListener("pointermove", pointerMove);
-  handle.addEventListener("lostpointercapture", release);
-  handle.addEventListener("keydown", key);
+  panel.addEventListener("pointerdown", down);
+  panel.addEventListener("pointermove", pointerMove);
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
+  panel.addEventListener("keydown", key);
   window.addEventListener("resize", clamp);
   return () => {
-    handle.removeEventListener("pointerdown", down);
-    handle.removeEventListener("pointermove", pointerMove);
-    handle.removeEventListener("lostpointercapture", release);
-    handle.removeEventListener("keydown", key);
+    panel.removeEventListener("pointerdown", down);
+    panel.removeEventListener("pointermove", pointerMove);
+    window.removeEventListener("pointerup", release);
+    window.removeEventListener("pointercancel", release);
+    panel.removeEventListener("keydown", key);
     window.removeEventListener("resize", clamp);
     for (const key of ["left", "top", "bottom"])
       panel.style.removeProperty(key);
@@ -132,9 +150,6 @@ function floatingPanel(panel, handle) {
   }
   const start = control("✎", () => (active ? reset() : begin()));
   start.setAttribute("aria-label", "ثبت کامنت");
-  const grip = control("⠿ جابه‌جایی پنجره", () => {});
-  grip.className = "kapa-grip";
-  grip.setAttribute("aria-label", "جابجایی پنجره با کلیدهای جهت‌دار");
   let unbind;
   let toastTimer;
   const toast = document.createElement("div");
@@ -200,6 +215,7 @@ function floatingPanel(panel, handle) {
     field.value = "";
     note.textContent = "";
     clear();
+    root.removeAttribute("tabindex");
     root.classList.add("kapa-launch");
     root.replaceChildren(start, note);
   }
@@ -209,8 +225,9 @@ function floatingPanel(panel, handle) {
     root.classList.remove("kapa-launch");
     nonce = crypto.randomUUID();
     note.textContent = "اهداف انتخاب‌شده (۰) · انتخاب هدف اختیاری است";
-    root.replaceChildren(grip, field, note, actions);
-    unbind = floatingPanel(root, grip);
+    root.tabIndex = 0;
+    root.replaceChildren(field, note, actions);
+    unbind = floatingPanel(root);
     events.forEach((name) => window.addEventListener(name, capture, true));
     window.addEventListener("keydown", escape, true);
   }

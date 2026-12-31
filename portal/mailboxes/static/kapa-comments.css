@@ -53,9 +53,11 @@
 
 .kapa-comment:not(.kapa-launch) { width:min(320px,calc(100vw - 20px)); max-height:calc(100dvh - 16px); overflow:auto; }
 .kapa-comment:not(.kapa-launch) textarea { width:100%; }
-.kapa-comment .kapa-grip {width:calc(100% - 4px); touch-action:none; cursor:grab; user-select:none; text-align:start; background:#193857;}
 .kapa-toast {position:fixed; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:2147483647; background:#153d32; border:1px solid #5b9d7f; color:#e0f9eb; border-radius:12px; padding:.65rem 1rem; pointer-events:none; direction:rtl;}
 
 .kapa-comment .kapa-editor-actions { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.35rem; }
 .kapa-comment .kapa-cancel { background:#792936; color:#fff1f3; }
 .kapa-comment .kapa-cancel:hover { background:#963443; }
+
+.kapa-comment:not(.kapa-launch) { touch-action:none; cursor:grab; }
+.kapa-comment textarea { cursor:text; }
