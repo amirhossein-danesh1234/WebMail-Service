@@ -142,13 +142,17 @@ function floatingPanel(panel, handle) {
   toast.setAttribute("role", "status");
   toast.textContent = "کامنت ثبت شد";
   const cancel = control("انصراف", reset);
+  cancel.className = "kapa-cancel";
   const field = document.createElement("textarea");
   field.placeholder = "کامنت شما";
   field.setAttribute("aria-label", "کامنت شما");
   field.maxLength = 2000;
   const note = document.createElement("div");
   note.setAttribute("role", "status");
-  const save = control("ثبت", submit);
+  const save = control("ثبت کامنت", submit);
+  const actions = document.createElement("div");
+  actions.className = "kapa-editor-actions";
+  actions.append(save, cancel);
   let active = false,
     binding = "",
     nonce = "",
@@ -204,7 +208,8 @@ function floatingPanel(panel, handle) {
     note.textContent = "";
     root.classList.remove("kapa-launch");
     nonce = crypto.randomUUID();
-    root.replaceChildren(grip, field, save, cancel, note);
+    note.textContent = "اهداف انتخاب‌شده (۰) · انتخاب هدف اختیاری است";
+    root.replaceChildren(grip, field, note, actions);
     unbind = floatingPanel(root, grip);
     events.forEach((name) => window.addEventListener(name, capture, true));
     window.addEventListener("keydown", escape, true);
