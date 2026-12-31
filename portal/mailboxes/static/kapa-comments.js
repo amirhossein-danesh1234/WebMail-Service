@@ -1,11 +1,72 @@
 // Compile with Node 24 stripTypeScriptTypes for the HTML and Django shells.
 
+function floatingPanel(panel, handle) {
+  let gesture;
+  function move(left, top) {
+    const rect = panel.getBoundingClientRect();
+    panel.style.left =
+      Math.max(8, Math.min(left, innerWidth - rect.width - 8)) + "px";
+    panel.style.top =
+      Math.max(8, Math.min(top, innerHeight - rect.height - 8)) + "px";
+    panel.style.bottom = "auto";
+  }
+  const down = (e) => {
+    if (e.button !== 0) return;
+    const { left, top } = panel.getBoundingClientRect();
+    gesture = { id: e.pointerId, x: e.clientX, y: e.clientY, left, top };
+    handle.setPointerCapture(e.pointerId);
+  };
+  const pointerMove = (e) => {
+    if (gesture?.id === e.pointerId)
+      move(
+        gesture.left + e.clientX - gesture.x,
+        gesture.top + e.clientY - gesture.y,
+      );
+  };
+  const release = () => {
+    gesture = undefined;
+  };
+  const key = (e) => {
+    const delta = {
+      ArrowLeft: [-16, 0],
+      ArrowRight: [16, 0],
+      ArrowUp: [0, -16],
+      ArrowDown: [0, 16],
+    };
+    if (!delta[e.key]) return;
+    e.preventDefault();
+    const [dx, dy] = delta[e.key],
+      { left, top } = panel.getBoundingClientRect();
+    move(left + dx, top + dy);
+  };
+  const clamp = () => {
+    if (panel.style.top) {
+      const { left, top } = panel.getBoundingClientRect();
+      move(left, top);
+    }
+  };
+  handle.addEventListener("pointerdown", down);
+  handle.addEventListener("pointermove", pointerMove);
+  handle.addEventListener("lostpointercapture", release);
+  handle.addEventListener("keydown", key);
+  window.addEventListener("resize", clamp);
+  return () => {
+    handle.removeEventListener("pointerdown", down);
+    handle.removeEventListener("pointermove", pointerMove);
+    handle.removeEventListener("lostpointercapture", release);
+    handle.removeEventListener("keydown", key);
+    window.removeEventListener("resize", clamp);
+    for (const key of ["left", "top", "bottom"])
+      panel.style.removeProperty(key);
+  };
+}
+
 (() => {
-  function locate(el         ) {
-    const unique = (s        ) =>
+  function locate(el) {
+    const unique = (s) =>
       document.querySelectorAll(s).length === 1 &&
       document.querySelector(s) === el;
-    const safeId = (value        ) =>
+    const safeId = (value) =>
       /^[a-zA-Z][a-zA-Z_-]{0,31}$/.test(value) &&
       !el.matches("input,select,textarea,[contenteditable]");
     const key = el.getAttribute("data-review-id");
@@ -22,10 +83,10 @@
       unique("#" + el.id)
     )
       return "#" + el.id;
-    const parts           = [];
-    let node                 = el;
+    const parts = [];
+    let node = el;
     while (node && node !== document.body && parts.length < 14) {
-      const tag         = node.localName;
+      const tag = node.localName;
       if (!/^[a-z][a-z0-9-]{0,30}$/.test(tag)) return "unresolved";
       let index = 1;
       for (
@@ -62,7 +123,7 @@
   const root = document.createElement("div");
   root.dir = "rtl";
   root.className = "kapa-comment";
-  function control(text        , run            ) {
+  function control(text, run) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = text;
@@ -70,7 +131,16 @@
     return button;
   }
   const start = control("✎", () => (active ? reset() : begin()));
-  start.setAttribute("aria-label","ثبت کامنت");
+  start.setAttribute("aria-label", "ثبت کامنت");
+  const grip = control("⠿ جابه‌جایی پنجره", () => {});
+  grip.className = "kapa-grip";
+  grip.setAttribute("aria-label", "جابجایی پنجره با کلیدهای جهت‌دار");
+  let unbind;
+  let toastTimer;
+  const toast = document.createElement("div");
+  toast.className = "kapa-toast";
+  toast.setAttribute("role", "status");
+  toast.textContent = "کامنت ثبت شد";
   const cancel = control("انصراف", reset);
   const field = document.createElement("textarea");
   field.placeholder = "کامنت شما";
@@ -82,9 +152,9 @@
   let active = false,
     binding = "",
     nonce = "",
-    targets = new Map                (),
-    marked                 = null;
-  async function call(data        ) {
+    targets = new Map(),
+    marked = null;
+  async function call(data) {
     const response = await fetch("https://team.kappaut.ir/api/comments", {
       method: "POST",
       credentials: "include",
@@ -95,7 +165,7 @@
     return response.json();
   }
   function clear() {
-    if(marked&&!targets.has(marked)) marked.classList.remove("kapa-mark");
+    if (marked && !targets.has(marked)) marked.classList.remove("kapa-mark");
     marked = null;
   }
   const events = [
@@ -108,7 +178,7 @@
     "auxclick",
     "submit",
   ];
-  function escape(e               ) {
+  function escape(e) {
     if (e.key === "Escape") {
       e.stopImmediatePropagation();
       e.preventDefault();
@@ -119,7 +189,9 @@
     events.forEach((name) => window.removeEventListener(name, capture, true));
     window.removeEventListener("keydown", escape, true);
     active = false;
-    for(const element of targets.keys())element.classList.remove("kapa-mark");
+    unbind?.();
+    unbind = undefined;
+    for (const element of targets.keys()) element.classList.remove("kapa-mark");
     targets.clear();
     field.value = "";
     note.textContent = "";
@@ -131,12 +203,13 @@
     active = true;
     note.textContent = "";
     root.classList.remove("kapa-launch");
-    nonce=crypto.randomUUID();
-    root.replaceChildren(field,save,cancel,note);
+    nonce = crypto.randomUUID();
+    root.replaceChildren(grip, field, save, cancel, note);
+    unbind = floatingPanel(root, grip);
     events.forEach((name) => window.addEventListener(name, capture, true));
     window.addEventListener("keydown", escape, true);
   }
-  function capture(e       ) {
+  function capture(e) {
     const el = e.target;
     if (!(el instanceof Element) || root.contains(el)) return;
     if (e.type !== "pointerover") {
@@ -153,16 +226,20 @@
     marked = el;
     el.classList.add("kapa-mark");
     if (e.type === "click") {
-      if(targets.has(el)){ targets.delete(el);el.classList.remove("kapa-mark"); }
-      else if(targets.size<12)targets.set(el,locate(el));
-      note.textContent="اهداف انتخاب‌شده ("+targets.size+")";
+      if (targets.has(el)) {
+        targets.delete(el);
+        el.classList.remove("kapa-mark");
+      } else if (targets.size < 12) targets.set(el, locate(el));
+      note.textContent = "اهداف انتخاب‌شده (" + targets.size + ")";
     }
   }
   async function submit() {
     if (!field.value.trim() || save.disabled) return;
     save.disabled = true;
     try {
-      const selectors=[...targets].map(([el,selector])=>el.isConnected&&locate(el)===selector?selector:"unresolved");
+      const selectors = [...targets].map(([el, selector]) =>
+        el.isConnected && locate(el) === selector ? selector : "unresolved",
+      );
       await call({
         action: "submit",
         path,
@@ -172,9 +249,11 @@
         body: field.value,
       });
       reset();
-      note.textContent = "کامنت ثبت شد";
+      document.body.append(toast);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.remove(), 3000);
     } catch (e) {
-      if (["401", "403"].includes((e         ).message)) {
+      if (["401", "403"].includes(e.message)) {
         reset();
         root.remove();
         binding = "";
@@ -184,7 +263,10 @@
     }
   }
   async function check() {
-    const data = await call({ action: "access" }).catch(() => null);
+    const data = await call({ action: "access" }).catch((err) =>
+      ["401", "403"].includes(err.message) ? null : undefined,
+    );
+    if (data === undefined) return;
     const next = data?.allowed ? data.binding : "";
     if (next !== binding) reset();
     binding = next;
