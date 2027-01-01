@@ -25,11 +25,16 @@ class BoundariesMiddleware:
                 return HttpResponseNotFound()
         request.kapa_mail_member_login = kapa_accounts.member_enabled(request)
         request.kapa_mail_account_login = kapa_accounts.enabled(request)
-        if request.method == "GET" and request.path == "/login/" and "legacy" not in request.GET:
-            if request.kapa_mail_member_login:
-                return redirect("/kapa-account/member-start/")
-            if request.kapa_mail_account_login:
-                return redirect("/kapa-account/start/")
+        if (request.method == "GET" and request.path == "/login/" and
+                (request.kapa_mail_member_login or request.kapa_mail_account_login) and
+                "legacy" not in request.GET):
+            if ("choose" not in request.GET and
+                    request.COOKIES.get(kapa_accounts.PREFERRED) == "accounts"):
+                start = "member-start" if request.kapa_mail_member_login else "start"
+                response = redirect("/kapa-account/" + start + "/?auto=1")
+                response["Cache-Control"] = "private, no-store"
+                return response
+            request.kapa_choose = True
         if request.kapa_mail_member_login and request.user.is_authenticated and not request.user.is_staff:
             request.kapa_link = kapa_accounts.KapaMemberLink.objects.filter(user=request.user).first()
             if (not request.kapa_link and request.method == "GET" and

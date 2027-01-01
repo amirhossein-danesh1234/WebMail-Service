@@ -27,7 +27,11 @@ class KapaAccountsBoundaryTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
         check.assert_not_called()
         response = client.get("/login/", secure=True, HTTP_HOST=host)
-        self.assertEqual(response.url, "/kapa-account/start/")
+        self.assertContains(response, "/login/?legacy=1")
+        self.assertNotContains(response, 'type="password"')
+        client.cookies["__Host-kapa_preferred"] = "accounts"
+        self.assertEqual(client.get("/login/", secure=True, HTTP_HOST=host).url, "/kapa-account/start/?auto=1")
+        self.assertContains(client.get("/login/?choose=1", secure=True, HTTP_HOST=host), "/login/?legacy=1")
         response = client.get("/login/?legacy=1", secure=True, HTTP_HOST=host)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "/kapa-account/start/")
@@ -70,3 +74,5 @@ class MailMemberLinkTests(TestCase):
         second.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
         self.assertEqual(second.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True).status_code, 302)
         self.assertEqual(second.session["_auth_user_id"], str(user.pk))
+        self.assertEqual(second.cookies["__Host-kapa_preferred"].value, "accounts")
+        self.assertEqual(second.get("/login/", HTTP_HOST=host, secure=True).url, "/kapa-account/member-start/?auto=1")

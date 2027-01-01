@@ -24,6 +24,21 @@ HOST = "mail-admin.kappaut.ir"
 DASHBOARD = "https://admin.kappaut.ir/admin/dashboard"
 LOCAL_CHECK = "http://127.0.0.1:3100/admin/account/mail-check"
 TOKEN = re.compile(r"[A-Za-z0-9_-]{43}\Z")
+PREFERRED = "__Host-kapa_preferred"
+
+
+def remember(response):
+    # Routing preference only. Authentication still requires a verified callback.
+    response.set_cookie(PREFERRED, "accounts", secure=True, httponly=True,
+                        samesite="Lax", max_age=7 * 86400)
+    return response
+
+
+def flow_query(request, key, state):
+    fields = {key: state}
+    if request.GET.get("auto") == "1":
+        fields["auto"] = "1"
+    return urlencode(fields)
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -70,7 +85,7 @@ def start(request):
     if not enabled(request):
         return HttpResponseNotFound()
     state = secrets.token_urlsafe(32)
-    response = redirect(DASHBOARD + "?" + urlencode({"mail": state}))
+    response = redirect(DASHBOARD + "?" + flow_query(request, "mail", state))
     response.set_cookie(COOKIE, state, secure=True, httponly=True, samesite="Lax", max_age=300)
     return response
 
@@ -89,7 +104,7 @@ def callback(request):
         logout(request)
         login(request, user, backend="django.contrib.auth.backends.ModelBackend")
         request.session[SESSION] = result["handle"]
-        response = redirect("/")
+        response = remember(redirect("/"))
     response.delete_cookie(COOKIE, samesite="Lax")
     response["Referrer-Policy"] = "no-referrer"
     return response
@@ -129,7 +144,7 @@ def member_start(request):
     if not member_enabled(request):
         return HttpResponseNotFound()
     state = secrets.token_urlsafe(32)
-    response = redirect("/oidc/start?" + urlencode({"state": state}))
+    response = redirect("/oidc/start?" + flow_query(request, "state", state))
     response.set_cookie(MEMBER_COOKIE, state, secure=True, httponly=True, samesite="Lax", max_age=300)
     return response
 
@@ -160,7 +175,7 @@ def member_finish(request):
         if not current.is_authenticated:
             login(request, link.user, backend="django.contrib.auth.backends.ModelBackend")
             request.session.set_expiry(180)
-        response = redirect("/")
+        response = remember(redirect("/"))
     elif current.is_authenticated and current.is_active and not current.is_staff:
         request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180, username]
         response = render(request, "kapa_member_link.html", {"central_username": username})
@@ -189,4 +204,4 @@ def member_link(request):
                 return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)
     except IntegrityError:
         return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)
-    return redirect("/")
+    return remember(redirect("/"))

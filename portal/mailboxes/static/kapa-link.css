@@ -5,3 +5,5 @@
 #kapa-migration a,.kapa-login button{background:#09685e;color:#fff;border-radius:12px;padding:9px 16px;text-decoration:none}
 .kapa-login input{direction:ltr;max-width:100%}
 .kapa-login form p{width:100%;margin:0}
+.kapa-login>p>a,.kapa-login>a{display:block;text-align:center;padding:12px;border:1px solid #a0b7c7;border-radius:12px;text-decoration:none;color:#143852}
+.kapa-login>p>a{background:#09685e;color:white}
