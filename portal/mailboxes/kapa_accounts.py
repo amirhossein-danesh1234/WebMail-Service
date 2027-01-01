@@ -14,7 +14,7 @@ from django.contrib.auth.models import User
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseNotFound
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods
 
 from .models import KapaMemberLink
 
@@ -177,8 +177,8 @@ def member_finish(request):
             request.session.set_expiry(180)
         response = remember(redirect("/"))
     elif current.is_authenticated and current.is_active and not current.is_staff:
-        request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180, username]
-        response = render(request, "kapa_member_link.html", {"central_username": username})
+        request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180, username, secrets.token_urlsafe(32)]
+        response = redirect("/kapa-account/member-link/")
     else:
         response = render(request, "kapa_member_link.html", {"needs_legacy_login": True}, status=403)
     response.delete_cookie(MEMBER_COOKIE, samesite="Lax")
@@ -186,13 +186,20 @@ def member_finish(request):
     return response
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 def member_link(request):
     if not member_enabled(request) or not request.user.is_authenticated or request.user.is_staff:
         return HttpResponse(status=403)
-    pending = request.session.pop("kapa_mail_link_pending", None)
-    if not pending or len(pending) != 4 or pending[1] != request.user.pk or pending[2] <= time.time():
+    pending = request.session.get("kapa_mail_link_pending")
+    if not pending or len(pending) != 5 or pending[1] != request.user.pk or pending[2] <= time.time():
         return HttpResponse("اعتبار پیوند حساب تمام شده است.", status=403)
+    if request.method == "GET":
+        response = render(request, "kapa_member_link.html", {"central_username": pending[3], "link_id": pending[4]})
+        response["Referrer-Policy"] = "same-origin"
+        return response
+    if request.headers.get("Origin") != "https://" + MEMBER_HOST or request.POST.get("link_id") != pending[4]:
+        return HttpResponse("این درخواست معتبر نیست. اتصال را دوباره آغاز کنید.", status=403)
+    request.session.pop("kapa_mail_link_pending", None)
     if request.POST.get("choice") != "yes":
         return redirect("/")
     try:
