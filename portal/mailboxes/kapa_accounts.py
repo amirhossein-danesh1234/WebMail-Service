@@ -103,6 +103,8 @@ def enforce(request):
     user = mapped_user(result["subject"]) if result else None
     if user and user.pk == request.user.pk:
         return None
+    if not handle:
+        return None  # Existing local mail identities continue to use their own login.
     if request.user.is_authenticated:
         logout(request)
     return redirect("/kapa-account/start/") if request.method in ("GET", "HEAD") else HttpResponse(status=403)

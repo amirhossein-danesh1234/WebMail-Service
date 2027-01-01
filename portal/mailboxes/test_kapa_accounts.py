@@ -20,11 +20,12 @@ class KapaAccountsBoundaryTests(SimpleTestCase):
 
     @patch.dict(os.environ, {"KAPA_MAIL_BRIDGE_KEY": "a" * 43})
     @patch("mailboxes.kapa_accounts.check")
-    def test_callback_without_browser_cookie_and_unauthorized_write(self, check):
+    def test_callback_without_browser_cookie_and_legacy_fallback(self, check):
         client = Client()
         host = "mail-admin.kappaut.ir"
         response = client.get("/kapa-account/callback/", {"code": "x" * 43}, secure=True, HTTP_HOST=host)
         self.assertEqual(response.status_code, 403)
         check.assert_not_called()
-        response = client.post("/mailboxes/new/", secure=True, HTTP_HOST=host)
-        self.assertEqual(response.status_code, 403)
+        response = client.get("/login/", secure=True, HTTP_HOST=host)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "/kapa-account/start/")
