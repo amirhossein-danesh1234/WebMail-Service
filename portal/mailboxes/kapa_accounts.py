@@ -3,6 +3,7 @@ import json
 import os
 import re
 import secrets
+import time
 from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -10,9 +11,12 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from django.conf import settings
 from django.contrib.auth import login, logout
 from django.contrib.auth.models import User
+from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseNotFound
-from django.shortcuts import redirect
-from django.views.decorators.http import require_GET
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_GET, require_POST
+
+from .models import KapaMemberLink
 
 COOKIE = "__Host-kapa_mail_flow"
 SESSION = "kapa_mail_admin_handle"
@@ -33,12 +37,12 @@ def enabled(request):
     )
 
 
-def check(fields):
+def check(fields, endpoint=LOCAL_CHECK):
     key = os.environ.get("KAPA_MAIL_BRIDGE_KEY")
     if not key or len(key) < 32:
         return None
     request = Request(
-        LOCAL_CHECK, data=json.dumps(fields).encode(),
+        endpoint, data=json.dumps(fields).encode(),
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json",
                  "Host": "admin.kappaut.ir"},
     )
@@ -108,3 +112,73 @@ def enforce(request):
     if request.user.is_authenticated:
         logout(request)
     return redirect("/kapa-account/start/") if request.method in ("GET", "HEAD") else HttpResponse(status=403)
+
+MEMBER_HOST = "mail.kappaut.ir"
+MEMBER_COOKIE = "__Host-kapa_mail_member_flow"
+MEMBER_CHECK = "http://127.0.0.1:3100/admin/account/member-mail-check"
+
+
+def member_enabled(request):
+    return settings.MANAGED_KAPPA and request.get_host().split(":")[0] == MEMBER_HOST and bool(
+        os.environ.get("KAPA_MAIL_BRIDGE_KEY")
+    )
+
+
+@require_GET
+def member_start(request):
+    if not member_enabled(request):
+        return HttpResponseNotFound()
+    state = secrets.token_urlsafe(32)
+    response = redirect("/oidc/start?" + urlencode({"state": state}))
+    response.set_cookie(MEMBER_COOKIE, state, secure=True, httponly=True, samesite="Lax", max_age=300)
+    return response
+
+
+@require_GET
+def member_finish(request):
+    if not member_enabled(request):
+        return HttpResponseNotFound()
+    state = request.COOKIES.get(MEMBER_COOKIE, "")
+    code = request.GET.get("code", "")
+    result = (check({"code": code, "state": state}, endpoint=MEMBER_CHECK)
+              if TOKEN.fullmatch(state) and TOKEN.fullmatch(code) else None)
+    if not result:
+        return HttpResponse("ورود کاپا اکانت تکمیل نشد.", status=403)
+    subject = result["subject"]
+    link = KapaMemberLink.objects.select_related("user").filter(subject=subject).first()
+    current = request.user
+    if link and (not link.user.is_active or link.user.is_staff or
+                 (current.is_authenticated and current.pk != link.user_id)):
+        return HttpResponse("حساب ایمیل متصل در دسترس نیست.", status=403)
+    if link:
+        if not current.is_authenticated:
+            login(request, link.user, backend="django.contrib.auth.backends.ModelBackend")
+            request.session.set_expiry(180)
+        response = redirect("/")
+    elif current.is_authenticated and current.is_active and not current.is_staff:
+        request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180]
+        response = render(request, "kapa_member_link.html")
+    else:
+        response = render(request, "kapa_member_link.html", {"needs_legacy_login": True}, status=403)
+    response.delete_cookie(MEMBER_COOKIE, samesite="Lax")
+    response["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@require_POST
+def member_link(request):
+    if not member_enabled(request) or not request.user.is_authenticated or request.user.is_staff:
+        return HttpResponse(status=403)
+    pending = request.session.pop("kapa_mail_link_pending", None)
+    if not pending or pending[1] != request.user.pk or pending[2] <= time.time():
+        return HttpResponse("اعتبار پیوند حساب تمام شده است.", status=403)
+    try:
+        with transaction.atomic():
+            link, _ = KapaMemberLink.objects.get_or_create(
+                subject=pending[0], defaults={"user": request.user}
+            )
+            if link.user_id != request.user.pk:
+                return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)
+    except IntegrityError:
+        return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)
+    return redirect("/")

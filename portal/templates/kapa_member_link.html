@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<section lang="fa" dir="rtl" class="auth">
+<h1>پیوند ایمیل با کاپا اکانت</h1>
+{% if needs_legacy_login %}
+<p>برای اولین پیوند، با لاگین کاپا میل وارد شوید و از منوی حساب «پیوند با کاپا اکانت» را بزنید.</p>
+<a href="/login/">ورود با لاگین کاپا میل</a>
+{% else %}
+<p>حساب ایمیل فعلی به کاپا اکانتی که اکنون تأیید شد پیوند داده شود؟</p>
+<form action="/kapa-account/member-link/" method="post">{% csrf_token %}<button>تأیید پیوند حساب</button></form>
+<a href="/">انصراف</a>
+{% endif %}
+</section>
+{% endblock %}

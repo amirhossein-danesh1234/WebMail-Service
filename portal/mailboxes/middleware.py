@@ -23,6 +23,7 @@ class BoundariesMiddleware:
                 return HttpResponseNotFound()
             if host == settings.ADMIN_HOST and request.path.startswith(('/boxes/', '/invite/')):
                 return HttpResponseNotFound()
+        request.kapa_mail_member_login = kapa_accounts.member_enabled(request)
         request.kapa_mail_account_login = kapa_accounts.enabled(request)
         response = kapa_accounts.enforce(request)
         if response is None:

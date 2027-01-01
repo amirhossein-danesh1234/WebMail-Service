@@ -29,3 +29,33 @@ class KapaAccountsBoundaryTests(SimpleTestCase):
         response = client.get("/login/", secure=True, HTTP_HOST=host)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "/kapa-account/start/")
+
+from django.contrib.auth.models import User
+from django.test import TestCase
+from .models import KapaMemberLink
+
+
+@override_settings(MANAGED_KAPPA=True, ADMIN_HOST="mail-admin.kappaut.ir",
+                   ALLOWED_HOSTS=["mail.kappaut.ir"])
+class MailMemberLinkTests(TestCase):
+    @patch.dict(os.environ, {"KAPA_MAIL_BRIDGE_KEY": "a" * 43})
+    @patch("mailboxes.kapa_accounts.check", return_value={"subject": "s" * 32})
+    def test_link_requires_legacy_session_and_confirmation(self, check):
+        user = User.objects.create_user(username="legacy-user")
+        client = Client()
+        host = "mail.kappaut.ir"
+        client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
+        params = {"code": "c" * 43}
+        self.assertEqual(client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True).status_code, 403)
+        self.assertFalse(KapaMemberLink.objects.exists())
+        client.force_login(user)
+        client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
+        response = client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(KapaMemberLink.objects.exists())
+        self.assertEqual(client.post("/kapa-account/member-link/", HTTP_HOST=host, secure=True).status_code, 302)
+        self.assertEqual(KapaMemberLink.objects.get().user_id, user.pk)
+        second = Client()
+        second.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
+        self.assertEqual(second.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True).status_code, 302)
+        self.assertEqual(second.session["_auth_user_id"], str(user.pk))

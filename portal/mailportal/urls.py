@@ -4,6 +4,9 @@ from django.urls import path
 from mailboxes import baazargaan, campaign_views, kapa_accounts, managed, views
 
 urlpatterns = [
+    path('kapa-account/member-start/', kapa_accounts.member_start),
+    path('kapa-account/member-finish/', kapa_accounts.member_finish),
+    path('kapa-account/member-link/', kapa_accounts.member_link),
     path('kapa-account/start/', kapa_accounts.start),
     path('kapa-account/callback/', kapa_accounts.callback),
     path('baazargaan/new/', baazargaan.mailbox_create, name='baazargaan_mailbox_create'),
