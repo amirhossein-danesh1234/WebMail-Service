@@ -188,10 +188,16 @@ def member_finish(request):
 
 @require_http_methods(["GET", "POST"])
 def member_link(request):
-    if not member_enabled(request) or not request.user.is_authenticated or request.user.is_staff:
+    if not member_enabled(request) or request.user.is_staff:
         return HttpResponse(status=403)
+    if not request.user.is_authenticated:
+        return redirect("/login/?legacy=1") if request.method == "GET" else HttpResponse(status=403)
     pending = request.session.get("kapa_mail_link_pending")
     if not pending or len(pending) != 5 or pending[1] != request.user.pk or pending[2] <= time.time():
+        if request.method == "GET":
+            if KapaMemberLink.objects.filter(user=request.user).exists():
+                return redirect("/")
+            return render(request, "kapa_member_link.html", {"expired": True})
         return HttpResponse("اعتبار پیوند حساب تمام شده است.", status=403)
     if request.method == "GET":
         response = render(request, "kapa_member_link.html", {"central_username": pending[3], "link_id": pending[4]})
@@ -212,3 +218,11 @@ def member_link(request):
     except IntegrityError:
         return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)
     return remember(redirect("/"))
+
+
+def csrf_failure(request, reason=""):
+    # Preserve the 403 and never repeat a write. Reload a fresh form via GET.
+    if request.path == "/kapa-account/member-link/" and member_enabled(request):
+        return render(request, "kapa_member_link.html", {"retry": True}, status=403)
+    from django.views.csrf import csrf_failure as default_failure
+    return default_failure(request, reason=reason)

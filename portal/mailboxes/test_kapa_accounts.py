@@ -51,6 +51,7 @@ class MailMemberLinkTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         host = "mail.kappaut.ir"
         client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
+        self.assertEqual(client.get("/kapa-account/member-link/", HTTP_HOST=host, secure=True).url, "/login/?legacy=1")
         params = {"code": "c" * 43}
         self.assertEqual(client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True).status_code, 403)
         self.assertFalse(KapaMemberLink.objects.exists())
@@ -75,6 +76,7 @@ class MailMemberLinkTests(TestCase):
         self.assertEqual(submit({"link_id":fields["link_id"]}), 403)
         self.assertEqual(submit(fields, choice="no"), 302)
         self.assertFalse(KapaMemberLink.objects.exists())
+        self.assertContains(client.get(path, HTTP_HOST=host, secure=True), "شروع دوباره")
         client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
         client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True)
         self.assertEqual(submit(fields), 403)

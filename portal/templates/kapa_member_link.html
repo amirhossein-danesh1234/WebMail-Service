@@ -2,7 +2,13 @@
 {% block content %}
 <section lang="fa" dir="rtl" class="auth kapa-login">
 <h1>پیوند ایمیل با کاپا اکانت</h1>
-{% if needs_legacy_login %}
+{% if retry %}
+<p>اعتبار فرم تأیید نشد. اتصال انجام نشد. فرم را دوباره باز کنید و حساب مقصد را بررسی کنید.</p>
+<a href="/kapa-account/member-link/">باز کردن فرم جدید</a>
+{% elif expired %}
+<p>زمان تأیید این درخواست تمام شده است. برای ادامه، حساب کاپای خود را دوباره انتخاب کنید.</p>
+<a href="/kapa-account/member-start/">شروع دوبارهٔ اتصال</a>
+{% elif needs_legacy_login %}
 <p>برای اولین پیوند، با لاگین کاپا میل وارد شوید و از منوی حساب «پیوند با کاپا اکانت» را بزنید.</p>
 <a href="/login/?legacy=1">ورود با لاگین کاپا میل</a>
 {% else %}

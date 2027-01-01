@@ -63,6 +63,8 @@ CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_SAMESITE = 'Lax'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
+if MANAGED_KAPPA:
+    CSRF_FAILURE_VIEW = 'mailboxes.kapa_accounts.csrf_failure'
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 3600
 # Only the loopback proxy can reach this service; it replaces this header.
