@@ -1,0 +1,31 @@
+{% extends 'dashboard_base.html' %}
+{% block content %}
+<div class="heading"><h1>مدیریت ایمیل</h1>{% if not request.dashboard_mail or can_campaign %}<a class="button" href="{% url 'kappa_seminar_mail' %}">ایمیل سمینار</a>{% endif %}</div>
+<div class="grid">
+  <section class="card">
+    <div class="section-heading">
+      <h2>کاربران</h2>
+      <a class="button" href="{% url 'kappa_person_create' %}">کاربر جدید</a>
+    </div>
+    <ul class="admin-list">
+      {% for person in people %}
+      <li>
+        <div><strong>{{ person.get_full_name|default:person.username }}</strong><div class="muted"><bdi>{{ person.username }}</bdi>{% if person.kapamemberlink %} · <span dir="rtl">مهاجرت‌شده{% if person.kapamemberlink.username %} به <bdi dir="ltr">@{{ person.kapamemberlink.username }}</bdi>{% endif %}</span>{% endif %}</div></div>
+        <a href="{% url 'kappa_person_edit' person.pk %}" aria-label="ویرایش {{ person.username }}">ویرایش</a>
+      </li>
+      {% empty %}<li class="muted">هنوز کاربری ثبت نشده است.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <div class="section-heading">
+      <h2>صندوق‌های ایمیل</h2>
+      <a class="button" href="{% url 'kappa_mailbox_create' %}">صندوق جدید</a>
+    </div>
+    <ul class="admin-list">
+      {% for box in mailboxes %}
+      <li><bdi>{{ box.address }}</bdi></li>
+      {% empty %}<li class="muted">هنوز صندوقی ساخته نشده است.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

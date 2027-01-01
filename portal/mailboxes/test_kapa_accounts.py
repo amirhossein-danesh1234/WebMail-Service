@@ -89,3 +89,37 @@ class MailMemberLinkTests(TestCase):
         self.assertEqual(second.session["_auth_user_id"], str(user.pk))
         self.assertEqual(second.cookies["__Host-kapa_preferred"].value, "accounts")
         self.assertEqual(second.get("/login/", HTTP_HOST=host, secure=True).url, "/kapa-account/member-start/?auto=1")
+
+
+@override_settings(MANAGED_KAPPA=True, ADMIN_HOST="mail-admin.kappaut.ir",
+                   ALLOWED_HOSTS=["admin.kappaut.ir","mail.kappaut.ir"])
+class DashboardMailTests(TestCase):
+    @patch("mailboxes.kapa_accounts.check")
+    def test_dashboard_scope_origin_csrf_and_revocation(self, check):
+        c = Client(enforce_csrf_checks=True)
+        host = {"secure":True, "HTTP_HOST":"admin.kappaut.ir"}
+        root = "/admin/mail/"
+        self.assertEqual(c.get(root, **host).status_code, 302)
+        c.cookies["__Host-kapa_admin"] = "z" * 43
+        check.return_value = None
+        self.assertEqual(c.get(root, **host).status_code, 403)
+        check.return_value = {"subject":"s"*32}
+        self.assertContains(c.get(root, **host), root+"people/new/")
+        self.assertContains(c.get(root+"mailboxes/new/", **host), "local_part")
+        action = root+"people/new/"
+        form = c.get(action, **host)
+        data = {"username":"tester","full_name":"Test Member","password":"only-for-tests"}
+        self.assertEqual(c.post(action, data, HTTP_ORIGIN="https://admin.kappaut.ir", **host).status_code,403)
+        data["csrfmiddlewaretoken"] = str(form.context["csrf_token"])
+        self.assertEqual(c.post(action, data, HTTP_ORIGIN="https://mail.kappaut.ir", **host).status_code,403)
+        self.assertEqual(c.post(action, data, HTTP_ORIGIN="https://admin.kappaut.ir", **host).url,root)
+        person = User.objects.get(username="tester")
+        self.assertFalse(person.is_staff)
+        self.assertContains(c.get(root+"people/"+str(person.pk)+"/", **host), "tester")
+        self.assertNotEqual(c.get(root+"seminar-mail/", **host).status_code,200)
+        owner = User.objects.create_superuser(username="sample-admin")
+        with patch("mailboxes.kapa_accounts.mapped_user",return_value=owner):
+            self.assertContains(c.get(root+"seminar-mail/", **host), "nonce")
+        self.assertEqual(c.get(root,secure=True,HTTP_HOST="mail.kappaut.ir").status_code,404)
+        check.return_value = None
+        self.assertEqual(c.post(action, data, HTTP_ORIGIN="https://admin.kappaut.ir", **host).status_code,403)

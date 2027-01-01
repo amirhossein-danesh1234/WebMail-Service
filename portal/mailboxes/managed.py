@@ -23,10 +23,16 @@ from .models import Mailbox, MailboxGrant, PendingMailbox
 PERMISSIONS = [('', 'No access'), ('read', 'Read only'), ('send', 'Read and send')]
 
 
+DASHBOARD_PERMISSIONS = [('', 'بدون دسترسی'), ('read', 'فقط خواندن'), ('send', 'خواندن و ارسال')]
+
+
 def kappa_admin(view):
     @wraps(view)
-    @login_required
     def checked(request, *args, **kwargs):
+        if getattr(request, "dashboard_mail", False):
+            return view(request, *args, **kwargs)
+        if not request.user.is_authenticated:
+            return login_required(view)(request, *args, **kwargs)
         if (not settings.MANAGED_KAPPA or request.get_host().split(':')[0] != settings.ADMIN_HOST
                 or not request.user.is_superuser):
             return HttpResponseNotFound()
@@ -112,6 +118,8 @@ class PersonForm(forms.Form):
 @require_http_methods(['GET', 'POST'])
 def mailbox_create(request):
     form = MailboxForm(request.POST if request.method == 'POST' else None)
+    if getattr(request, 'dashboard_mail', False):
+        form.fields['local_part'].label = 'نام صندوق'
     if request.method == 'POST' and form.is_valid():
         name = form.cleaned_data['local_part']
         address = f'{name}@{provision.DOMAIN}'
@@ -122,7 +130,7 @@ def mailbox_create(request):
                     'encrypted_credential': lambda: mail.seal(address, secrets.token_urlsafe(40)),
                 })
         if box is None:
-            form.add_error('local_part', 'This mailbox already exists.')
+            form.add_error('local_part', 'این صندوق از قبل وجود دارد.')
         else:
             try:
                 password = mail.unseal(box)
@@ -143,7 +151,7 @@ def mailbox_create(request):
                     PendingMailbox.objects.filter(pk=box.pk).delete()
                 messages.success(request, f'Mailbox {address} created.')
                 return redirect('home')
-    return render(request, 'kappa_mailbox_form.html', {'form': form})
+    return render(request, 'dashboard_mailbox_form.html' if getattr(request, 'dashboard_mail', False) else 'kappa_mailbox_form.html', {'form': form})
 
 
 @sensitive_post_parameters('password')
@@ -154,13 +162,20 @@ def person_edit(request, user_id=None):
     if user_id is not None:
         person = get_object_or_404(User, pk=user_id, is_staff=False, is_superuser=False, is_active=True)
     form = PersonForm(request.POST if request.method == 'POST' else None, person=person)
+    if getattr(request, 'dashboard_mail', False):
+        for field, label in {'full_name':'نام کامل', 'username':'نام کاربری', 'password':'رمز عبور', 'campaign_access':'اجازهٔ ارسال ایمیل سمینار'}.items():
+            form.fields[field].label = label
+        if person:
+            form.fields['password'].help_text = 'برای حفظ رمز فعلی خالی بگذارید.'
+        for box in form.boxes:
+            form.fields[f'box_{box.pk}'].choices = DASHBOARD_PERMISSIONS
     if request.method == 'POST' and form.is_valid():
         try:
             form.save()
         except IntegrityError:
-            form.add_error('username', 'This username is already in use.')
+            form.add_error('username', 'این نام کاربری قبلاً استفاده شده است.')
         else:
-            messages.success(request, 'User and mailbox access saved.')
+            messages.success(request, 'دسترسی‌های کاربر ذخیره شد.')
             return redirect('home')
-    return render(request, 'kappa_person_form.html', {'form': form, 'person': person,
+    return render(request, 'dashboard_person_form.html' if getattr(request, 'dashboard_mail', False) else 'kappa_person_form.html', {'form': form, 'person': person,
         'access_fields': [form[f'box_{box.pk}'] for box in form.boxes]})

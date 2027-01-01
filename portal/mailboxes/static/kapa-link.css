@@ -7,3 +7,13 @@
 .kapa-login form p{width:100%;margin:0}
 .kapa-login>p>a,.kapa-login>a{display:block;text-align:center;padding:12px;border:1px solid #a0b7c7;border-radius:12px;text-decoration:none;color:#143852}
 .kapa-login>p>a{background:#09685e;color:white}
+
+body:has(.kapa-login){background:radial-gradient(ellipse at 15% 0,#112e51,transparent 48%),#071225;color:#f1f4ff;min-height:100svh}
+body:has(.kapa-login) header{background:#0c1c34;border-color:#304969}
+body:has(.kapa-login) header a{color:#f1f4ff}
+#kapa-migration,body .kapa-login{background:#0c1c34;border:1px solid #304969;color:#f1f4ff;direction:rtl;text-align:right}
+body .kapa-login{margin:8vh auto}
+body .kapa-login :is(h1,p,label),#kapa-migration :is(h2,p){color:#f1f4ff}
+body .kapa-login input{background:#071225;color:white;border-color:#304969}
+#kapa-migration a,body .kapa-login>p>a,body .kapa-login button{background:#67d9f8;color:#071225;font-weight:bold}
+body .kapa-login>a,#kapa-migration button,body .kapa-login button[value=no]{color:#bdcce4;border-color:#304969;background:#112744}

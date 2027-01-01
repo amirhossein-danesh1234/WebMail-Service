@@ -1,2 +1,2 @@
-{% extends 'base.html' %}
+{% extends request.mail_base|default:'base.html' %}
 {% block content %}{% block workspace_main %}{% endblock %}{% endblock %}

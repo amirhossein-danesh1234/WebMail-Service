@@ -1,0 +1,5 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>مدیریت ایمیل · کاپا</title><link rel="stylesheet" href="/fonts/console.css"></head>
+<body class="console"><header class="top"><a href="/admin/dashboard">کاپا <span>مدیریت</span></a><a href="/admin/dashboard">پیشخوان</a></header>
+<main><nav class="tabs"><a href="{% url 'home' %}">کاربران و صندوق‌ها</a><a href="{% url 'kappa_person_create' %}">کاربر جدید</a><a href="{% url 'kappa_mailbox_create' %}">صندوق جدید</a>{% if perms.mailboxes.send_seminar_campaign %}<a href="{% url 'kappa_seminar_mail' %}">ایمیل سمینار</a>{% endif %}</nav>
+{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+{% block content %}{% endblock %}</main></body></html>

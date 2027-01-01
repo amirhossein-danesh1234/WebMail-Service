@@ -62,7 +62,7 @@ def campaign_access(view):
 
 
 def campaign_layout(request):
-    if request.get_host().split(':')[0] == settings.ADMIN_HOST:
+    if getattr(request, "dashboard_mail", False) or request.get_host().split(':')[0] == settings.ADMIN_HOST:
         return {'layout': 'kappa_campaign_base.html'}
     grant = workspace.grants_for(request.user).filter(can_read=True).first()
     grant = grant or workspace.grants_for(request.user).filter(can_send=True).first()
@@ -74,6 +74,9 @@ def campaign_layout(request):
 def seminar_mail(request):
     posted = request.method == 'POST'
     form = SeminarForm(request.POST if posted else None, owner=request.user, initial={'nonce': uuid.uuid4()})
+    if getattr(request, "dashboard_mail", False):
+        for field, label in {"source":"سمینار", "mailbox":"فرستنده", "subject":"عنوان", "body":"متن پیام"}.items():
+            form.fields[field].label = label
     if posted and form.is_valid():
         try:
             rows = seminar_source.read_emails(form.cleaned_data['source'])

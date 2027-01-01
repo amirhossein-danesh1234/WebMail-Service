@@ -11,6 +11,18 @@ class BoundariesMiddleware:
 
     def __call__(self, request):
         host = request.get_host().split(':')[0]
+        if host == "admin.kappaut.ir":
+            if not settings.MANAGED_KAPPA:
+                return HttpResponseNotFound()
+            from . import dashboard
+            response = dashboard.authorize(request)
+            if response is None:
+                response = self.get_response(request)
+            response["Cache-Control"] = "private, no-store"
+            response["Referrer-Policy"] = "same-origin"
+            response["Content-Security-Policy"] = ("default-src 'none'; style-src 'self'; font-src 'self'; "
+                "img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+            return response
         if request.path.startswith(('/manage/', '/staff-gate/', '/mailboxes/', '/people/')) and host != settings.ADMIN_HOST:
             return HttpResponseNotFound()
         if request.path.startswith('/seminar-mail/') and not settings.MANAGED_KAPPA:

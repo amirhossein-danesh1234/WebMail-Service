@@ -1,16 +1,16 @@
 {% extends layout %}
 {% block title %}Campaign preview and status{% endblock %}
 {% block workspace_main %}<section class="campaign-workspace">
-<div class="heading"><div><a href="{% url 'kappa_seminar_mail' %}">Seminar mail</a><h1>{{ source_label }}</h1></div><div class="badge">{{ state_label }}</div></div>
+<div class="heading"><div><a href="{% url 'kappa_seminar_mail' %}">{% if request.dashboard_mail %}ایمیل سمینار{% else %}Seminar mail{% endif %}</a><h1>{{ source_label }}</h1></div><div class="badge">{{ state_label }}</div></div>
 <div class="grid">
   <section class="card">
-    <h2>Message</h2>
+    <h2>{% if request.dashboard_mail %}پیام{% else %}Message{% endif %}</h2>
     <div>From <bdi>{{ campaign.mailbox.address }}</bdi></div>
     <h3>{{ payload.subject }}</h3>
     <pre class="body" dir="auto">{{ payload.body }}</pre>
   </section>
   <section class="card">
-    <h2>Recipients</h2>
+    <h2>{% if request.dashboard_mail %}گیرندگان{% else %}Recipients{% endif %}</h2>
     <p><strong>{{ recipient_count }}</strong> unique valid addresses from {{ campaign.total_rows }} registrations</p>
     <p class="muted">{{ campaign.invalid_rows }} invalid or blank · {{ campaign.duplicate_rows }} duplicate</p>
     {% if campaign.state == 'prepared' %}
@@ -18,25 +18,25 @@
         <div class="campaign-recipient-list" tabindex="0" role="region" aria-label="Recipient email addresses">
           <ol>{% for address in recipient_addresses %}<li><bdi>{{ address }}</bdi></li>{% endfor %}</ol>
         </div>
-        <p>Each recipient gets a separate message via BCC. Recipient addresses are hidden.</p>
+        <p>{% if request.dashboard_mail %}هر گیرنده یک ایمیل جداگانه با رونوشت پنهان دریافت می‌کند. آدرس سایر گیرندگان نمایش داده نمی‌شود.{% else %}Each recipient gets a separate message via BCC. Recipient addresses are hidden.{% endif %}</p>
         <form method="post" action="{% url 'kappa_seminar_update' campaign.pk %}">
-          {% csrf_token %}<button name="action" value="queue">Send to {{ recipient_count }} recipients</button>
+          {% csrf_token %}<button name="action" value="queue">{% if request.dashboard_mail %}ارسال به {{ recipient_count }} گیرنده{% else %}Send to {{ recipient_count }} recipients{% endif %}</button>
         </form>
       {% endif %}
     {% else %}
       <dl>
-        <dt>Pending</dt><dd>{{ counts.pending|default:0 }}</dd>
-        <dt>Sending</dt><dd>{{ counts.sending|default:0 }}</dd>
-        <dt>Accepted by SMTP</dt><dd>{{ counts.accepted|default:0 }}</dd>
-        <dt>Rejected</dt><dd>{{ counts.rejected|default:0 }}</dd>
-        <dt>Uncertain</dt><dd>{{ counts.uncertain|default:0 }}</dd>
+        <dt>{% if request.dashboard_mail %}در صف{% else %}Pending{% endif %}</dt><dd>{{ counts.pending|default:0 }}</dd>
+        <dt>{% if request.dashboard_mail %}در حال ارسال{% else %}Sending{% endif %}</dt><dd>{{ counts.sending|default:0 }}</dd>
+        <dt>{% if request.dashboard_mail %}پذیرفته‌شده توسط SMTP{% else %}Accepted by SMTP{% endif %}</dt><dd>{{ counts.accepted|default:0 }}</dd>
+        <dt>{% if request.dashboard_mail %}ردشده{% else %}Rejected{% endif %}</dt><dd>{{ counts.rejected|default:0 }}</dd>
+        <dt>{% if request.dashboard_mail %}نامشخص{% else %}Uncertain{% endif %}</dt><dd>{{ counts.uncertain|default:0 }}</dd>
       </dl>
       {% if campaign.state == 'queued' or campaign.state == 'paused' %}
         <form method="post" action="{% url 'kappa_seminar_update' campaign.pk %}">
           {% csrf_token %}
-          {% if campaign.state == 'queued' %}<button name="action" value="pause">Pause pending mail</button>
-          {% else %}<button name="action" value="resume">Resume pending mail</button>{% endif %}
-          <a href="{% url 'kappa_seminar_detail' campaign.pk %}">Refresh status</a>
+          {% if campaign.state == 'queued' %}<button name="action" value="pause">{% if request.dashboard_mail %}توقف صف{% else %}Pause pending mail{% endif %}</button>
+          {% else %}<button name="action" value="resume">{% if request.dashboard_mail %}ادامهٔ ارسال{% else %}Resume pending mail{% endif %}</button>{% endif %}
+          <a href="{% url 'kappa_seminar_detail' campaign.pk %}">{% if request.dashboard_mail %}به‌روزرسانی وضعیت{% else %}Refresh status{% endif %}</a>
         </form>
       {% endif %}
     {% endif %}
@@ -44,7 +44,7 @@
 </div>
 {% if exceptions %}
 <section class="card">
-  <h2>Rejected or uncertain addresses</h2>
+  <h2>{% if request.dashboard_mail %}آدرس‌های ردشده یا نامشخص{% else %}Rejected or uncertain addresses{% endif %}</h2>
   <ul class="admin-list">{% for address, state in exceptions %}
     <li><bdi>{{ address }}</bdi><span>{% if state == 'rejected' %}Rejected{% else %}Uncertain{% endif %}</span></li>
   {% endfor %}</ul>

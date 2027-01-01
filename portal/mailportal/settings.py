@@ -11,6 +11,8 @@ ADMIN_HOST = 'mail-admin.kappaut.ir' if MANAGED_KAPPA else 'mail-admin.amirhosse
 MAIL_HOSTS = ['mail.kappaut.ir'] if MANAGED_KAPPA else [
     'mail.amirhossein-danesh.ir', 'mail.kappaut.ir', 'mail.unilrn.ir']
 ALLOWED_HOSTS = MAIL_HOSTS + [ADMIN_HOST, 'localhost', 'testserver']
+if MANAGED_KAPPA:
+    ALLOWED_HOSTS.append('admin.kappaut.ir')
 CSRF_TRUSTED_ORIGINS = ['https://' + h for h in MAIL_HOSTS + [ADMIN_HOST]]
 INSTALLED_APPS = ['django.contrib.admin', 'django.contrib.auth',
                   'django.contrib.contenttypes', 'django.contrib.sessions',

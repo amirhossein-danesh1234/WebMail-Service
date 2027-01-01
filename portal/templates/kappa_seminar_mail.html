@@ -2,24 +2,24 @@
 {% block title %}Seminar mail · Kappa Mail{% endblock %}
 {% block workspace_main %}<section class="campaign-workspace">
 <div class="heading">
-  <div><a href="{% url 'home' %}">Back to mail</a><h1>Seminar mail</h1></div>
+  <div><a href="{% url 'home' %}">{% if request.dashboard_mail %}بازگشت به ایمیل{% else %}Back to mail{% endif %}</a><h1>{% if request.dashboard_mail %}ایمیل سمینار{% else %}Seminar mail{% endif %}</h1></div>
 </div>
 <div class="grid">
   <section class="card">
-    <h2>New campaign</h2>
+    <h2>{% if request.dashboard_mail %}ارسال جدید{% else %}New campaign{% endif %}</h2>
     <form method="post">
       {% csrf_token %}{{ form.nonce }}{{ form.non_field_errors }}{{ form.nonce.errors }}
       {% for field in form.visible_fields %}<div>{{ field.as_field_group }}</div>{% endfor %}
-      <div class="form-actions"><button type="submit">Review recipients and preview</button></div>
+      <div class="form-actions"><button type="submit">{% if request.dashboard_mail %}بررسی گیرندگان و پیش‌نمایش{% else %}Review recipients and preview{% endif %}</button></div>
     </form>
   </section>
   <section class="card">
-    <h2>Recent campaigns</h2>
+    <h2>{% if request.dashboard_mail %}ارسال‌های اخیر{% else %}Recent campaigns{% endif %}</h2>
     <ul class="admin-list">
       {% for item in recent %}
         <li><div><strong>{{ item.source_label }}</strong><div class="muted">{{ item.state_label }} · {{ item.campaign.created_at|date:"M d, Y H:i" }}</div></div>
-        <a href="{% url 'kappa_seminar_detail' item.campaign.pk %}">View</a></li>
-      {% empty %}<li class="muted">No campaigns yet.</li>{% endfor %}
+        <a href="{% url 'kappa_seminar_detail' item.campaign.pk %}">{% if request.dashboard_mail %}مشاهده{% else %}View{% endif %}</a></li>
+      {% empty %}<li class="muted">{% if request.dashboard_mail %}هنوز ارسالی ثبت نشده است.{% else %}No campaigns yet.{% endif %}</li>{% endfor %}
     </ul>
   </section>
 </div>
