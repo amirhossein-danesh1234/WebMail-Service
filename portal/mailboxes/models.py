@@ -89,7 +89,7 @@ class SeminarRecipient(models.Model):
         indexes = [models.Index(fields=['campaign', 'state'])]
 
 class KapaMemberLink(models.Model):
-    username = models.CharField(max_length=64, blank=True, default="")
+    username = models.CharField(max_length=64, blank=True, null=True)
     subject = models.CharField(max_length=32, primary_key=True)
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     linked_at = models.DateTimeField(auto_now_add=True)

@@ -13,6 +13,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='kapamemberlink',
             name='username',
-            field=models.CharField(blank=True, default='', max_length=64),
+            field=models.CharField(blank=True, max_length=64, null=True),
         ),
     ]
