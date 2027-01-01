@@ -20,7 +20,7 @@ class BoundariesMiddleware:
                 response = self.get_response(request)
             response["Cache-Control"] = "private, no-store"
             response["Referrer-Policy"] = "same-origin"
-            response["Content-Security-Policy"] = ("default-src 'none'; style-src 'self'; font-src 'self'; "
+            response["Content-Security-Policy"] = ("default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; connect-src https://team.kappaut.ir; "
                 "img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
             return response
         if request.path.startswith(('/manage/', '/staff-gate/', '/mailboxes/', '/people/')) and host != settings.ADMIN_HOST:
