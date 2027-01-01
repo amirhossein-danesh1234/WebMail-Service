@@ -1,9 +1,11 @@
 from django.contrib import admin
 from django.contrib.auth import views as auth
 from django.urls import path
-from mailboxes import baazargaan, campaign_views, managed, views
+from mailboxes import baazargaan, campaign_views, kapa_accounts, managed, views
 
 urlpatterns = [
+    path('kapa-account/start/', kapa_accounts.start),
+    path('kapa-account/callback/', kapa_accounts.callback),
     path('baazargaan/new/', baazargaan.mailbox_create, name='baazargaan_mailbox_create'),
     path('baazargaan/', baazargaan.mailboxes, name='baazargaan_mailboxes'),
     path('healthz', views.health),

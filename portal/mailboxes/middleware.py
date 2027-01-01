@@ -2,6 +2,8 @@ from django.conf import settings
 from django.http import HttpResponseNotFound
 from django.shortcuts import redirect
 
+from . import kapa_accounts
+
 
 class BoundariesMiddleware:
     def __init__(self, get_response):
@@ -21,7 +23,9 @@ class BoundariesMiddleware:
                 return HttpResponseNotFound()
             if host == settings.ADMIN_HOST and request.path.startswith(('/boxes/', '/invite/')):
                 return HttpResponseNotFound()
-        response = self.get_response(request)
+        response = kapa_accounts.enforce(request)
+        if response is None:
+            response = self.get_response(request)
         response['Cache-Control'] = 'private, no-store'
         response.headers.setdefault('Content-Security-Policy', (
             "default-src 'self'; style-src 'self'; script-src 'self'; "
