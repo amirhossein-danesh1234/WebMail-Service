@@ -27,6 +27,8 @@ class KapaAccountsBoundaryTests(SimpleTestCase):
         self.assertEqual(response.status_code, 403)
         check.assert_not_called()
         response = client.get("/login/", secure=True, HTTP_HOST=host)
+        self.assertEqual(response.url, "/kapa-account/start/")
+        response = client.get("/login/?legacy=1", secure=True, HTTP_HOST=host)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "/kapa-account/start/")
 
@@ -39,7 +41,7 @@ from .models import KapaMemberLink
                    ALLOWED_HOSTS=["mail.kappaut.ir"])
 class MailMemberLinkTests(TestCase):
     @patch.dict(os.environ, {"KAPA_MAIL_BRIDGE_KEY": "a" * 43})
-    @patch("mailboxes.kapa_accounts.check", return_value={"subject": "s" * 32})
+    @patch("mailboxes.kapa_accounts.check", return_value={"subject": "s" * 32, "username":"sample"})
     def test_link_requires_legacy_session_and_confirmation(self, check):
         user = User.objects.create_user(username="legacy-user")
         client = Client()
@@ -49,11 +51,20 @@ class MailMemberLinkTests(TestCase):
         self.assertEqual(client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True).status_code, 403)
         self.assertFalse(KapaMemberLink.objects.exists())
         client.force_login(user)
+        invitation = client.get("/", HTTP_HOST=host, secure=True, HTTP_ACCEPT="text/html")
+        self.assertContains(invitation, "kapa-migration")
         client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
         response = client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(KapaMemberLink.objects.exists())
-        self.assertEqual(client.post("/kapa-account/member-link/", HTTP_HOST=host, secure=True).status_code, 302)
+        self.assertContains(response, "@sample")
+        self.assertEqual(client.post("/kapa-account/member-link/", {"choice":"no"}, HTTP_HOST=host, secure=True).status_code, 302)
+        self.assertFalse(KapaMemberLink.objects.exists())
+        client.cookies["__Host-kapa_mail_member_flow"] = "x" * 43
+        client.get("/kapa-account/member-finish/", params, HTTP_HOST=host, secure=True)
+        self.assertEqual(client.post("/kapa-account/member-link/", {"choice":"yes"}, HTTP_HOST=host, secure=True).status_code, 302)
+        self.assertEqual(KapaMemberLink.objects.get().username, "sample")
+        self.assertEqual(client.post("/kapa-account/member-link/", {"choice":"yes"}, HTTP_HOST=host, secure=True).status_code, 403)
         self.assertEqual(KapaMemberLink.objects.get().user_id, user.pk)
         second = Client()
         second.cookies["__Host-kapa_mail_member_flow"] = "x" * 43

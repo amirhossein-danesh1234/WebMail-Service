@@ -87,7 +87,7 @@ def home(request):
             if not request.user.is_superuser:
                 return HttpResponseNotFound()
             return render(request, 'kappa_admin.html', {
-                'people': User.objects.filter(is_staff=False, is_active=True).order_by('first_name', 'username'),
+                'people': User.objects.filter(is_staff=False, is_active=True).select_related('kapamemberlink').order_by('first_name', 'username'),
                 'mailboxes': Mailbox.objects.order_by('address'),
             })
         return render(request, 'admin_home.html')

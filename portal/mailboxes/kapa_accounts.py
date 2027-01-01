@@ -145,19 +145,25 @@ def member_finish(request):
     if not result:
         return HttpResponse("ورود کاپا اکانت تکمیل نشد.", status=403)
     subject = result["subject"]
+    username = result.get("username")
+    if not isinstance(username, str) or not 3 <= len(username) <= 64:
+        return HttpResponse(status=403)
     link = KapaMemberLink.objects.select_related("user").filter(subject=subject).first()
     current = request.user
     if link and (not link.user.is_active or link.user.is_staff or
                  (current.is_authenticated and current.pk != link.user_id)):
         return HttpResponse("حساب ایمیل متصل در دسترس نیست.", status=403)
     if link:
+        if not link.username:
+            link.username = username
+            link.save(update_fields=["username"])
         if not current.is_authenticated:
             login(request, link.user, backend="django.contrib.auth.backends.ModelBackend")
             request.session.set_expiry(180)
         response = redirect("/")
     elif current.is_authenticated and current.is_active and not current.is_staff:
-        request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180]
-        response = render(request, "kapa_member_link.html")
+        request.session["kapa_mail_link_pending"] = [subject, current.pk, int(time.time()) + 180, username]
+        response = render(request, "kapa_member_link.html", {"central_username": username})
     else:
         response = render(request, "kapa_member_link.html", {"needs_legacy_login": True}, status=403)
     response.delete_cookie(MEMBER_COOKIE, samesite="Lax")
@@ -170,12 +176,14 @@ def member_link(request):
     if not member_enabled(request) or not request.user.is_authenticated or request.user.is_staff:
         return HttpResponse(status=403)
     pending = request.session.pop("kapa_mail_link_pending", None)
-    if not pending or pending[1] != request.user.pk or pending[2] <= time.time():
+    if not pending or len(pending) != 4 or pending[1] != request.user.pk or pending[2] <= time.time():
         return HttpResponse("اعتبار پیوند حساب تمام شده است.", status=403)
+    if request.POST.get("choice") != "yes":
+        return redirect("/")
     try:
         with transaction.atomic():
             link, _ = KapaMemberLink.objects.get_or_create(
-                subject=pending[0], defaults={"user": request.user}
+                subject=pending[0], defaults={"user": request.user, "username": pending[3]}
             )
             if link.user_id != request.user.pk:
                 return HttpResponse("این حساب قبلاً پیوند داده شده است.", status=409)

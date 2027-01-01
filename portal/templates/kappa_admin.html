@@ -10,7 +10,7 @@
     <ul class="admin-list">
       {% for person in people %}
       <li>
-        <div><strong>{{ person.get_full_name|default:person.username }}</strong><div class="muted"><bdi>{{ person.username }}</bdi></div></div>
+        <div><strong>{{ person.get_full_name|default:person.username }}</strong><div class="muted"><bdi>{{ person.username }}</bdi>{% if person.kapamemberlink %} · <span dir="rtl">مهاجرت‌شده{% if person.kapamemberlink.username %} به <bdi dir="ltr">@{{ person.kapamemberlink.username }}</bdi>{% endif %}</span>{% endif %}</div></div>
         <a href="{% url 'kappa_person_edit' person.pk %}" aria-label="Edit {{ person.username }}">Edit</a>
       </li>
       {% empty %}<li class="muted">No users yet.</li>{% endfor %}

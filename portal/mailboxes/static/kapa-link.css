@@ -1,0 +1,7 @@
+#kapa-migration,.kapa-login{box-sizing:border-box;background:#fff;color:#102c46;border:1px solid #dae5ef;border-radius:22px;width:min(92vw,450px);padding:26px;line-height:2;box-shadow:0 18px 62px #0a264733}
+#kapa-migration{margin:auto}
+#kapa-migration::backdrop{background:#061e3ba3}
+#kapa-migration form,.kapa-login form{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#kapa-migration a,.kapa-login button{background:#09685e;color:#fff;border-radius:12px;padding:9px 16px;text-decoration:none}
+.kapa-login input{direction:ltr;max-width:100%}
+.kapa-login form p{width:100%;margin:0}
